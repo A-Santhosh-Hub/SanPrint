@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ settings.shop_name }} — Mobile Print Order</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Sticky Native Mobile App Header -->
+  <header class="mobile-topbar">
+    <div class="mobile-topbar-inner">
+      <a href="/" class="brand" aria-label="{{ settings.shop_name }} Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <path d="M6 9V2h12v7"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8" rx="1"/>
+          </svg>
+        </span>
+        <div>
+          <div style="line-height:1.15;font-size:0.98rem;">{{ settings.shop_name }}</div>
+          <div class="small muted" style="font-weight:500;font-size:0.72rem;">Instant Counter Queue</div>
+        </div>
+      </a>
+      <div style="display:flex;align-items:center;gap:0.45rem;">
+        {% if settings.is_open %}
+          <span class="badge badge-open"><span class="status-dot"></span> Open</span>
+        {% else %}
+          <span class="badge badge-closed"><span class="status-dot"></span> Closed</span>
+        {% endif %}
+        <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="Toggle Dark or Light Mode">
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-app-shell">
+    <main class="mobile-main">
+      {% if not settings.is_open %}
+        <section class="m-card" style="text-align:center;padding:2.5rem 1.25rem;margin-top:1rem;">
+          <div class="icon-box icon-box-lg" style="margin:0 auto 1rem auto;" aria-hidden="true">
+            <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <h1 style="font-size:1.25rem;">Counter Currently Closed</h1>
+          <p class="muted small" style="max-width:360px;margin:0.5rem auto 1.15rem auto;">
+            {{ settings.closed_message }}
+          </p>
+          {% if settings.shop_phone %}
+            <a href="tel:{{ settings.shop_phone }}" class="btn btn-secondary btn-sm">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+              Call {{ settings.shop_phone }}
+            </a>
+          {% endif %}
+        </section>
+      {% else %}
+
+        <!-- Error / Validation Banner -->
+        <div id="globalAlert" class="alert alert-error hidden" role="alert"></div>
+
+        <!-- Compact 3-Column Mobile Tariff Strip -->
+        <section class="rate-strip" aria-label="Per-Page Print Rates">
+          <div class="rate-pill-card">
+            <div class="rate-pill-label">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              B&amp;W A4
+            </div>
+            <div class="rate-pill-val">₹{{ "%.2f"|format(rates.rate_bw) }}<span>/pg</span></div>
+          </div>
+
+          <div class="rate-pill-card">
+            <div class="rate-pill-label">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>
+              Colour A4
+            </div>
+            <div class="rate-pill-val">₹{{ "%.2f"|format(rates.rate_color) }}<span>/pg</span></div>
+          </div>
+
+          <div class="rate-pill-card">
+            <div class="rate-pill-label">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect x="8" y="2" width="12" height="16" rx="2"/><path d="M4 6v14a2 2 0 0 0 2 2h10"/></svg>
+              2-Sided
+            </div>
+            <div class="rate-pill-val">
+              {% if rates.double_sided_discount > 0 %}
+                -₹{{ "%.2f"|format(rates.double_sided_discount) }}<span>/pg</span>
+              {% else %}
+                Standard
+              {% endif %}
+            </div>
+          </div>
+        </section>
+
+        <form id="orderForm" novalidate>
+          <!-- STEP 1: DOCUMENTS & PRINT OPTIONS (Primary Action First on Mobile) -->
+          <section class="m-card" aria-labelledby="stepFilesHeading" style="margin-bottom:0.85rem;">
+            <div class="m-card-head">
+              <h2 id="stepFilesHeading" class="m-section-title">
+                <span class="m-step-num">1</span>Documents to Print
+              </h2>
+              <span class="small muted">Max {{ max_file_size_mb }} MB</span>
+            </div>
+
+            <!-- Thumb-Friendly Tap Upload Button -->
+            <div
+              id="uploadDropzone"
+              class="mobile-upload-trigger"
+              role="button"
+              tabindex="0"
+              aria-label="Tap to choose PDF, image, or Word files from your phone"
+            >
+              <div class="mobile-upload-icon" aria-hidden="true">
+                <svg class="svg-icon svg-icon-lg" viewBox="0 0 24 24">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-weight:700;font-size:0.96rem;color:var(--text);">Tap to Add Files from Phone</div>
+                <div class="small muted" style="font-size:0.78rem;margin-top:0.1rem;">
+                  PDF (auto-counts pages), JPG, PNG, Word
+                </div>
+              </div>
+              <input
+                type="file"
+                id="fileInput"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                class="hidden"
+              >
+            </div>
+
+            <!-- Upload Progress Bar -->
+            <div id="uploadProgressBox" class="hidden" style="margin-top:0.75rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:600;">
+                <span id="uploadProgressText">Uploading...</span>
+                <span id="uploadProgressPercent" class="mono">0%</span>
+              </div>
+              <div class="progress-bar-wrap">
+                <div id="uploadProgressBar" class="progress-bar-fill"></div>
+              </div>
+            </div>
+
+            <!-- Uploaded Files List -->
+            <div id="filesListContainer" aria-live="polite">
+              <div id="emptyFilesState" style="text-align:center;padding:0.9rem 0.25rem 0.2rem 0.25rem;" class="muted small">
+                No documents added yet. Tap above to select files.
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 2: CUSTOMER PICKUP DETAILS -->
+          <section class="m-card" aria-labelledby="stepCustomerHeading" style="margin-bottom:0.85rem;">
+            <div class="m-card-head">
+              <h2 id="stepCustomerHeading" class="m-section-title">
+                <span class="m-step-num">2</span>Your Pickup Details
+              </h2>
+              <span class="small muted">For queue token</span>
+            </div>
+
+            <div class="input-group-stack">
+              <div class="floating-input-wrap">
+                <label for="customerName">Your Name *</label>
+                <input
+                  type="text"
+                  id="customerName"
+                  name="customer_name"
+                  placeholder="Enter your name"
+                  autocomplete="name"
+                  enterkeyhint="next"
+                  required
+                >
+              </div>
+              <div class="floating-input-wrap">
+                <label for="customerMobile">Mobile Number *</label>
+                <input
+                  type="tel"
+                  id="customerMobile"
+                  name="customer_mobile"
+                  placeholder="10-digit mobile number"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  enterkeyhint="done"
+                  maxlength="15"
+                  required
+                >
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 3: ITEMISED BILL SUMMARY -->
+          <section class="m-card" aria-labelledby="stepBillHeading">
+            <div class="m-card-head">
+              <h2 id="stepBillHeading" class="m-section-title">
+                <span class="m-step-num">3</span>Itemised Bill Summary
+              </h2>
+              <span class="small muted" id="totalPagesPill">0 pages</span>
+            </div>
+            <div class="price-box" id="priceSummaryBox">
+              <div id="priceBreakdownLines" class="small muted">
+                Add a document in Step 1 to see your instant per-page breakdown.
+              </div>
+              <div id="minChargeRow" class="price-row small muted hidden">
+                <span>Minimum Order Adjustment</span>
+                <span id="minChargeAmount" class="mono">₹0.00</span>
+              </div>
+              <div class="price-row total">
+                <span>Total Payable</span>
+                <span id="grandTotalAmount" class="mono">₹0.00</span>
+              </div>
+            </div>
+          </section>
+        </form>
+      {% endif %}
+    </main>
+  </div>
+
+  {% if settings.is_open %}
+  <!-- Sticky Bottom Thumb-Zone Checkout Bar (Always Reachable with One Thumb) -->
+  <div class="mobile-bottom-dock" role="region" aria-label="Checkout Actions">
+    <div class="mobile-bottom-dock-inner">
+      <div class="dock-summary-row">
+        <div>
+          <div class="dock-total-label" id="dockMetaText">No files selected</div>
+          <div class="dock-total-amount" id="dockTotalAmount">₹0.00</div>
+        </div>
+        <span class="badge badge-received" id="dockFileCountBadge">0 Files</span>
+      </div>
+
+      <div class="dock-actions-grid">
+        <button
+          type="button"
+          id="payUpiBtn"
+          class="btn btn-accent"
+          style="min-height:50px;font-size:0.95rem;"
+        >
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+          Pay via UPI App
+        </button>
+
+        <button
+          type="button"
+          id="payCashBtn"
+          class="btn btn-secondary"
+          style="min-height:50px;font-size:0.92rem;"
+        >
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/>
+          </svg>
+          Pay Cash
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <script id="initialConfigData" type="application/json">
+    {{ {
+      "rates": rates,
+      "max_file_size_mb": max_file_size_mb,
+      "max_files_per_order": max_files_per_order,
+      "shop_upi_id": settings.shop_upi_id,
+      "shop_name": settings.shop_name
+    } | tojson }}
+  </script>
+  <script src="/static/js/customer.js"></script>
+</body>
+</html>

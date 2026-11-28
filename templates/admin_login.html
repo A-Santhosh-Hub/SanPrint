@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Shopkeeper Sign In — {{ settings.shop_name }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="center-screen">
+  <main class="card" style="max-width:450px;width:100%;padding:2.2rem 1.85rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>
+          </svg>
+        </span>
+        <div>
+          <div style="line-height:1.15;">{{ settings.shop_name }}</div>
+          <div class="small muted" style="font-weight:500;font-size:0.76rem;">Shopkeeper Live Control Center</div>
+        </div>
+      </div>
+      <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="Toggle Dark or Light Mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+      </button>
+    </div>
+
+    {% if setup_mode %}
+      <h1 style="font-size:1.45rem;">First-Time Setup</h1>
+      <p class="small muted">
+        Welcome to SanPrint! Create a master password to protect your shopkeeper dashboard, pricing rates, and customer print files.
+      </p>
+    {% else %}
+      <h1 style="font-size:1.45rem;">Shopkeeper Sign In</h1>
+      <p class="small muted">Enter your dashboard password to manage the live print queue.</p>
+    {% endif %}
+
+    {% if error %}
+      <div class="alert alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/admin/login">
+      <div class="form-group">
+        <label for="passwordInput">
+          {% if setup_mode %}Create Dashboard Password *{% else %}Dashboard Password *{% endif %}
+        </label>
+        <input
+          type="password"
+          id="passwordInput"
+          name="password"
+          placeholder="Enter password (min 4 characters)"
+          autofocus
+          required
+        >
+      </div>
+
+      {% if setup_mode %}
+        <div class="form-group">
+          <label for="confirmPasswordInput">Confirm Password *</label>
+          <input
+            type="password"
+            id="confirmPasswordInput"
+            name="confirm_password"
+            placeholder="Re-enter password"
+            required
+          >
+        </div>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:0.65rem;">
+        {% if setup_mode %}Save Password &amp; Launch Dashboard{% else %}Unlock Live Dashboard{% endif %}
+      </button>
+    </form>
+
+    <div style="margin-top:1.35rem;text-align:center;" class="small">
+      <a href="/">&larr; Open Customer Ordering Page</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem("sanprint_theme") || "light";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          const curr = document.documentElement.getAttribute("data-theme") || "light";
+          const next = curr === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          localStorage.setItem("sanprint_theme", next);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ settings.shop_name }} — Shopkeeper Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Clean Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:0.85rem;flex-wrap:wrap;">
+        <a href="/admin" class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg class="svg-icon" viewBox="0 0 24 24">
+              <path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>
+            </svg>
+          </span>
+          <div>
+            <div id="headerShopName" style="line-height:1.2;">{{ settings.shop_name }}</div>
+            <div class="small muted" style="font-weight:400;font-size:0.75rem;">Shopkeeper Print Management</div>
+          </div>
+        </a>
+        <button
+          type="button"
+          id="quickToggleOpenBtn"
+          class="badge {% if settings.is_open %}badge-open{% else %}badge-closed{% endif %}"
+          style="border:1px solid var(--border);cursor:pointer;font-size:0.82rem;padding:0.4rem 0.85rem;"
+          title="Click to toggle Shop Open or Closed status"
+        >
+          <span class="status-dot"></span>
+          <span id="quickToggleOpenText">{% if settings.is_open %}Shop Open (Click to Close){% else %}Shop Closed (Click to Open){% endif %}</span>
+        </button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <button type="button" id="soundToggleBtn" class="btn btn-secondary btn-sm" title="Toggle new-order audio chime">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span id="soundBtnText">Audio Alert: ON</span>
+        </button>
+        <button type="button" id="showQrModalBtn" class="btn btn-outline btn-sm">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+          Counter QR Code
+        </button>
+        <a href="/" target="_blank" class="btn btn-secondary btn-sm">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          Customer Portal
+        </a>
+        <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="Toggle Dark or Light Mode">
+          <svg class="svg-icon" viewBox="0 0 24 24">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <a href="/admin/logout" class="btn btn-secondary btn-sm">Sign Out</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <div id="adminToast" class="alert alert-success hidden" role="status"></div>
+
+    <!-- Clean Vector Icon Navigation Bar -->
+    <nav class="admin-tabs" role="tablist" aria-label="Dashboard Sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="queueTab">
+        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Live Order Queue
+        <span id="activeQueueCountBadge" class="badge badge-received" style="margin-left:0.2rem;">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="historyTab">
+        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        History &amp; Reports
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="customersTab">
+        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Customer Directory
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="pricingTab">
+        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Pricing Settings
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settingsTab">
+        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Shop Settings
+      </button>
+    </nav>
+
+    <!-- =================================================================
+         SECTION 1: LIVE ORDER QUEUE (FIFO)
+         ================================================================= -->
+    <section id="queueTab" class="tab-panel" role="tabpanel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1.15rem;">
+        <div>
+          <h1 style="font-size:1.35rem;margin:0;">Live Order Queue (First-In, First-Out)</h1>
+          <p class="small muted" style="margin:0;">
+            Polls automatically every 3 seconds. New arrivals trigger an audio chime and border highlight.
+          </p>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.55rem;">
+          <label for="queueFilterSelect" class="small muted" style="margin:0;">View:</label>
+          <select id="queueFilterSelect" style="min-height:38px;padding:0.35rem 0.75rem;width:auto;">
+            <option value="ACTIVE">Active Orders Only (Received / Paid / Printing / Ready)</option>
+            <option value="ALL_TODAY">All Today's Orders (Including Completed &amp; Cancelled)</option>
+          </select>
+          <button type="button" id="refreshQueueNowBtn" class="btn btn-secondary btn-sm">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div id="liveQueueContainer" class="queue-grid" aria-live="polite">
+        <div class="card muted">Loading live queue...</div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 2: HISTORY & REPORTS (WITH 7-DAY CHART)
+         ================================================================= -->
+    <section id="historyTab" class="tab-panel hidden" role="tabpanel">
+      <h1 style="font-size:1.35rem;margin-bottom:1rem;">Daily Performance &amp; 7-Day Trend</h1>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Today's Total Orders</div>
+          <div class="kpi-value" id="kpiTotalOrders">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pages Printed Today</div>
+          <div class="kpi-value" id="kpiPagesPrinted">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Today's Revenue</div>
+          <div class="kpi-value" id="kpiRevenue">₹0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">UPI vs Cash Split</div>
+          <div class="kpi-value" id="kpiPaymentSplit" style="font-size:1.15rem;margin-top:0.55rem;">UPI: ₹0 | Cash: ₹0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 style="font-size:1.05rem;margin:0;">Last 7 Days Revenue &amp; Order Count</h2>
+        </div>
+        <div id="sevenDayChart" class="bar-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 style="font-size:1.05rem;margin:0;">Search &amp; Filter Order History</h2>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.8rem;margin-bottom:1rem;">
+          <div>
+            <label for="histSearch">Customer / Order / Token</label>
+            <input type="search" id="histSearch" placeholder="Name, mobile, SP-...">
+          </div>
+          <div>
+            <label for="histDateFrom">From Date</label>
+            <input type="date" id="histDateFrom">
+          </div>
+          <div>
+            <label for="histDateTo">To Date</label>
+            <input type="date" id="histDateTo">
+          </div>
+          <div>
+            <label for="histStatus">Order Status</label>
+            <select id="histStatus">
+              <option value="ALL">All Statuses</option>
+              <option value="Received">Received</option>
+              <option value="Payment confirmed">Payment confirmed</option>
+              <option value="Printing">Printing</option>
+              <option value="Ready for pickup">Ready for pickup</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label for="histPayment">Payment Method</label>
+            <select id="histPayment">
+              <option value="ALL">UPI &amp; Cash</option>
+              <option value="UPI">UPI Only</option>
+              <option value="Cash">Cash Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.55rem;margin-bottom:1.1rem;">
+          <button type="button" id="applyHistoryFilterBtn" class="btn btn-primary btn-sm">Apply Filters</button>
+          <button type="button" id="resetHistoryFilterBtn" class="btn btn-secondary btn-sm">Reset</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Order No.</th>
+                <th>Date &amp; Time</th>
+                <th>Customer</th>
+                <th>Files / Pages</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr><td colspan="9" class="muted">Loading history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 3: CUSTOMER DIRECTORY
+         ================================================================= -->
+    <section id="customersTab" class="tab-panel hidden" role="tabpanel">
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;">
+          <div>
+            <h1 style="font-size:1.25rem;margin:0;">Regular Customers Directory</h1>
+            <p class="small muted" style="margin:0;">Sorted by total order frequency and cumulative spend.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;min-width:280px;">
+            <input type="search" id="customerSearchInput" placeholder="Search by name or mobile number...">
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Customer Name</th>
+                <th>Mobile Number</th>
+                <th>Total Orders</th>
+                <th>Total Spent</th>
+                <th>First Seen</th>
+                <th>Last Order</th>
+              </tr>
+            </thead>
+            <tbody id="customersTableBody">
+              <tr><td colspan="6" class="muted">Loading customers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 4: PRICING SETTINGS
+         ================================================================= -->
+    <section id="pricingTab" class="tab-panel hidden" role="tabpanel">
+      <div class="card" style="max-width:740px;">
+        <div class="card-header">
+          <div>
+            <h1 style="font-size:1.25rem;margin:0;">Per-Page Print Pricing Settings</h1>
+            <p class="small muted" style="margin:0;">Updates apply immediately to all new orders placed by customers.</p>
+          </div>
+        </div>
+
+        <form id="pricingForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rateBwInput">Black &amp; White Rate per Page (₹)</label>
+              <input type="number" step="0.25" min="0" id="rateBwInput" value="{{ rates.rate_bw }}" required>
+            </div>
+            <div class="form-group">
+              <label for="rateColorInput">Full Colour Rate per Page (₹)</label>
+              <input type="number" step="0.50" min="0" id="rateColorInput" value="{{ rates.rate_color }}" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="doubleDiscountInput">Double-Sided Discount per Page (₹)</label>
+              <input type="number" step="0.25" min="0" id="doubleDiscountInput" value="{{ rates.double_sided_discount }}" required>
+              <div class="small muted">Subtracted per page when customer chooses Front &amp; Back on 2+ page files.</div>
+            </div>
+            <div class="form-group">
+              <label for="minOrderChargeInput">Minimum Order Charge (₹)</label>
+              <input type="number" step="1.00" min="0" id="minOrderChargeInput" value="{{ rates.min_order_charge }}" required>
+              <div class="small muted">Minimum total bill for small orders. Set 0 to disable.</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:1rem;margin:1rem 0 0.6rem 0;">Paper Size Multipliers</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.8rem;">
+            <div class="form-group">
+              <label for="multA4Input">A4 Multiplier (1.0x)</label>
+              <input type="number" step="0.05" min="0.1" id="multA4Input" value="{{ rates.multiplier_a4 }}" required>
+            </div>
+            <div class="form-group">
+              <label for="multA3Input">A3 Multiplier (2.0x)</label>
+              <input type="number" step="0.05" min="0.1" id="multA3Input" value="{{ rates.multiplier_a3 }}" required>
+            </div>
+            <div class="form-group">
+              <label for="multA5Input">A5 Multiplier (0.75x)</label>
+              <input type="number" step="0.05" min="0.1" id="multA5Input" value="{{ rates.multiplier_a5 }}" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:0.5rem;">
+            Save Pricing Rates
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 5: SHOP SETTINGS
+         ================================================================= -->
+    <section id="settingsTab" class="tab-panel hidden" role="tabpanel">
+      <div class="card" style="max-width:740px;">
+        <div class="card-header">
+          <div>
+            <h1 style="font-size:1.25rem;margin:0;">Shop Profile, UPI ID &amp; File Retention</h1>
+            <p class="small muted" style="margin:0;">Configure your shop details, UPI payment address, and automatic file cleanup.</p>
+          </div>
+        </div>
+
+        <form id="shopSettingsForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="shopNameInput">Shop Name *</label>
+              <input type="text" id="shopNameInput" value="{{ settings.shop_name }}" required>
+            </div>
+            <div class="form-group">
+              <label for="shopUpiInput">Shop UPI ID (for GPay / PhonePe) *</label>
+              <input type="text" id="shopUpiInput" value="{{ settings.shop_upi_id }}" placeholder="yourshop@okaxis" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="shopPhoneInput">Shop Contact Phone</label>
+              <input type="text" id="shopPhoneInput" value="{{ settings.shop_phone }}">
+            </div>
+            <div class="form-group">
+              <label for="retentionDaysInput">File Retention (Auto-delete after N days)</label>
+              <input type="number" min="1" max="365" id="retentionDaysInput" value="{{ settings.retention_days }}" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="shopOpenSelect">Shop Online Ordering Status</label>
+            <select id="shopOpenSelect">
+              <option value="true" {% if settings.is_open %}selected{% endif %}>Open — Accepting Online Orders</option>
+              <option value="false" {% if not settings.is_open %}selected{% endif %}>Closed — Show Friendly Closed Message</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="closedMessageInput">Message Shown When Shop is Closed</label>
+            <textarea id="closedMessageInput">{{ settings.closed_message }}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="newAdminPasswordInput">Change Dashboard Password (Optional)</label>
+            <input type="password" id="newAdminPasswordInput" placeholder="Leave blank to keep existing password">
+          </div>
+
+          <button type="submit" class="btn btn-primary">
+            Save Shop Settings
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: ORDER DETAIL & PRINT WORKFLOW MODAL -->
+  <div id="orderDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalOrderTitle">
+    <div class="modal-content">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;border-bottom:1px solid var(--border);padding-bottom:0.85rem;margin-bottom:1rem;">
+        <div>
+          <h2 id="modalOrderTitle" style="font-size:1.3rem;margin:0;">Order Details</h2>
+          <div id="modalOrderMeta" class="small muted"></div>
+        </div>
+        <button type="button" id="closeOrderModalBtn" class="btn btn-secondary btn-sm">Close (Esc)</button>
+      </div>
+
+      <div id="modalOrderBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PRINTABLE COUNTER QR CODE STAND -->
+  <div id="qrCodeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-content" style="max-width:440px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <h2 id="qrModalTitle" style="font-size:1.2rem;margin:0;">Counter QR Code Stand</h2>
+        <button type="button" id="closeQrModalBtn" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <p class="small muted">
+        Print this QR code for your shop counter. Customers scan it to upload files and pay directly.
+      </p>
+      <div style="padding:1rem;background:#ffffff;border-radius:12px;display:inline-block;border:1px solid var(--border);">
+        <img src="/admin/qr.png" alt="Shop Customer Ordering QR Code" style="width:240px;height:240px;display:block;">
+      </div>
+      <div class="mono small" style="margin-top:0.75rem;word-break:break-all;font-weight:700;color:var(--accent);" id="qrCustomerUrlText">
+        {{ customer_url }}
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:0.5rem;justify-content:center;">
+        <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print Counter QR</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>
