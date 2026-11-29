@@ -1,6 +1,8 @@
 🖨️ SanPrint
 
-SanQR code
+SanQR code 
+
+both are same for the one shop to be free
 
 Skip the WhatsApp queue. Scan, upload, pay, print.
 
