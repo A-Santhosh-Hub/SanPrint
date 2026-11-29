@@ -1,5 +1,7 @@
 🖨️ SanPrint
 
+SanQR code
+
 Skip the WhatsApp queue. Scan, upload, pay, print.
 
 SanPrint is a free, self-hosted web app that digitalises print-shop orders. Customers scan a QR code in the shop, upload their files, choose print options and pay by UPI. The shopkeeper gets a clean live queue on the shop PC and prints in one click.
